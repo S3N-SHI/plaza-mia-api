@@ -1,0 +1,10 @@
+.git
+*.db
+*.db-shm
+*.db-wal
+*.exe
+*.out
+.env
+.env.local
+.vscode/
+.idea/

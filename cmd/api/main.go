@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/glebarez/sqlite"
 	"github.com/go-chi/chi/v5"
@@ -18,7 +19,11 @@ import (
 
 func main() {
 	// 1. Abrir BD
-	db, err := gorm.Open(sqlite.Open("plaza_mia.db"), &gorm.Config{})
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "plaza_mia.db" // desarrollo local
+	}
+	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
 	if err != nil {
 		log.Fatal("Error abriendo BD:", err)
 	}
