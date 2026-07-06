@@ -55,7 +55,7 @@ func TestRegistrar_OK(t *testing.T) {
 	if err != nil {
 		t.Fatalf("esperaba nil, got: %v", err)
 	}
-	if u.Email != "juan@test.com" {
+	if u.Email != "juanITO@test.com" {
 		t.Errorf("email incorrecto: %s", u.Email)
 	}
 }
