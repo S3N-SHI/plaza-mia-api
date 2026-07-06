@@ -55,7 +55,7 @@ func TestRegistrar_OK(t *testing.T) {
 	if err != nil {
 		t.Fatalf("esperaba nil, got: %v", err)
 	}
-	if u.Email != "juanITO@test.com" {
+	if u.Email != "juan@test.com" {
 		t.Errorf("email incorrecto: %s", u.Email)
 	}
 }
@@ -70,7 +70,7 @@ func TestRegistrar_NombreVacio(t *testing.T) {
 
 func TestRegistrar_EmailDuplicado(t *testing.T) {
 	svc := nuevoAuth()
-	svc.Registrar("Juan", "juanITP@test.com", "pass123", models.RolJugador)
+	svc.Registrar("Juan", "juan@test.com", "pass123", models.RolJugador)
 	_, err := svc.Registrar("Otro", "juan@test.com", "pass456", models.RolJugador)
 	if !errors.Is(err, ErrEmailEnUso) {
 		t.Fatalf("esperaba ErrEmailEnUso, got: %v", err)
@@ -92,7 +92,7 @@ func TestLogin_OK(t *testing.T) {
 func TestLogin_PasswordIncorrecta(t *testing.T) {
 	svc := nuevoAuth()
 	svc.Registrar("Ana", "ana@test.com", "clave123", models.RolJugador)
-	_, err := svc.Login("ana@test.com", "mala")
+	_, err := svc.Login("anaITA@test.com", "mala")
 	if !errors.Is(err, ErrCredencialesInvalidas) {
 		t.Fatalf("esperaba ErrCredencialesInvalidas, got: %v", err)
 	}
