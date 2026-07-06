@@ -70,7 +70,7 @@ func TestRegistrar_NombreVacio(t *testing.T) {
 
 func TestRegistrar_EmailDuplicado(t *testing.T) {
 	svc := nuevoAuth()
-	svc.Registrar("Juan", "juanITP@test.com", "pass123", models.RolJugador)
+	svc.Registrar("Juan", "juan@test.com", "pass123", models.RolJugador)
 	_, err := svc.Registrar("Otro", "juan@test.com", "pass456", models.RolJugador)
 	if !errors.Is(err, ErrEmailEnUso) {
 		t.Fatalf("esperaba ErrEmailEnUso, got: %v", err)
