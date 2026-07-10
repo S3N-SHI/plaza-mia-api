@@ -1,6 +1,5 @@
 # ── Etapa 1: build ─────────────────────────────────────────────────────────────
-FROM golang:1.22-alpine AS builder
-
+FROM golang:1.25-alpine AS builder
 # gcc no es necesario; glebarez/sqlite es pure-Go (CGO_ENABLED=0)
 RUN apk add --no-cache git
 
