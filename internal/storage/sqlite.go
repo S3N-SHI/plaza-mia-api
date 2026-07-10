@@ -1,8 +1,10 @@
 package storage
 
 import (
+	"log"
 	"time"
 
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
 	"plaza-mia-api/internal/models"
@@ -225,6 +227,23 @@ func (a *AlmacenSQLite) SembrarSiVacio() {
 		{ID: 3, Nombre: "Ping Pong gratis", Descripcion: "Canjea 40 puntos por 1 hora de ping pong", PuntosRequeridos: 40, DescuentoPct: 100, Activa: true},
 	}
 	a.db.Create(&recompensas)
+
+	// Usuario administrador de arranque.
+	// El registro publico (POST /auth/register) siempre crea jugadores;
+	// este es el UNICO camino para tener un admin y poder probar las
+	// rutas protegidas con middleware.SoloAdmin.
+	// IMPORTANTE: cambiar esta contrasena antes de cualquier despliegue real.
+	hash, err := bcrypt.GenerateFromPassword([]byte("050504"), bcrypt.DefaultCost)
+	if err != nil {
+		log.Println("advertencia: no se pudo generar hash del admin de siembra:", err)
+		return
+	}
+	a.db.Create(&models.Usuario{
+		Nombre:       "Administrador Plaza Mia",
+		Email:        "jerek5849@gamil.com.com",
+		PasswordHash: string(hash),
+		Rol:          models.RolAdministrador,
+	})
 }
 
 var _ Almacen = (*AlmacenSQLite)(nil)

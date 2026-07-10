@@ -1,14 +1,33 @@
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: plaza-mia-db
+    environment:
+      - POSTGRES_USER=plaza
+      - POSTGRES_PASSWORD=plaza_dev_pass
+      - POSTGRES_DB=plaza_mia
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plaza -d plaza_mia"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   api:
     build: .
     container_name: plaza-mia-api
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8080:8080"
     environment:
-      - DB_PATH=/app/data/plaza_mia.db
-    volumes:
-      - db_data:/app/data
+      - DB_DRIVER=postgres
+      - DATABASE_URL=postgres://plaza:plaza_dev_pass@db:5432/plaza_mia?sslmode=disable
     restart: unless-stopped
 
 volumes:
-  db_data:
+  pg_data:
