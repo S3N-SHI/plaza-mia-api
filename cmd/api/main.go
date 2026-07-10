@@ -8,6 +8,7 @@ import (
 
 	"github.com/glebarez/sqlite"
 	"github.com/go-chi/chi/v5"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
 	"plaza-mia-api/internal/handlers"
@@ -17,13 +18,36 @@ import (
 	"plaza-mia-api/internal/storage"
 )
 
+// abrirBD elige el driver segun la variable de entorno DB_DRIVER.
+// - "postgres": usa DATABASE_URL (asi corre en docker-compose, Hito 3).
+// - cualquier otro valor o vacio: usa SQLite local con DB_PATH (desarrollo sin Docker).
+func abrirBD() (*gorm.DB, error) {
+	driver := os.Getenv("DB_DRIVER")
+	if driver == "" {
+		driver = "sqlite"
+	}
+
+	switch driver {
+	case "postgres":
+		dsn := os.Getenv("DATABASE_URL")
+		if dsn == "" {
+			log.Fatal("DATABASE_URL es requerido cuando DB_DRIVER=postgres")
+		}
+		fmt.Println("Conectando a PostgreSQL...")
+		return gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	default:
+		dbPath := os.Getenv("DB_PATH")
+		if dbPath == "" {
+			dbPath = "plaza_mia.db" // desarrollo local
+		}
+		fmt.Println("Conectando a SQLite en", dbPath)
+		return gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
+	}
+}
+
 func main() {
 	// 1. Abrir BD
-	dbPath := os.Getenv("DB_PATH")
-	if dbPath == "" {
-		dbPath = "plaza_mia.db" // desarrollo local
-	}
-	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
+	db, err := abrirBD()
 	if err != nil {
 		log.Fatal("Error abriendo BD:", err)
 	}
@@ -58,12 +82,11 @@ func main() {
 
 	r.Group(func(r chi.Router) {
 		r.Use(middleware.Auth(authSvc))
+
+		// ── Rutas para cualquier usuario autenticado (jugador o administrador) ──
 		r.Get("/api/v1/canchas", srv.ListarCanchas)
 		r.Get("/api/v1/canchas/disponibilidad", srv.CanchasDisponibles)
 		r.Get("/api/v1/canchas/{id}", srv.ObtenerCancha)
-		r.Post("/api/v1/canchas", srv.CrearCancha)
-		r.Put("/api/v1/canchas/{id}", srv.ActualizarCancha)
-		r.Delete("/api/v1/canchas/{id}", srv.BorrarCancha)
 		r.Get("/api/v1/reservas", srv.ListarReservas)
 		r.Get("/api/v1/reservas/{id}", srv.ObtenerReserva)
 		r.Post("/api/v1/reservas", srv.CrearReserva)
@@ -73,6 +96,14 @@ func main() {
 		r.Get("/api/v1/fidelizacion/recompensas", srv.ListarRecompensas)
 		r.Post("/api/v1/fidelizacion/canjear", srv.CanjearRecompensa)
 		r.Get("/api/v1/fidelizacion/canjes", srv.HistorialCanjes)
+
+		// ── Rutas exclusivas de administrador (segundo rol funcionando) ──
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.SoloAdmin)
+			r.Post("/api/v1/canchas", srv.CrearCancha)
+			r.Put("/api/v1/canchas/{id}", srv.ActualizarCancha)
+			r.Delete("/api/v1/canchas/{id}", srv.BorrarCancha)
+		})
 	})
 
 	fmt.Println("Servidor en http://localhost:8080")

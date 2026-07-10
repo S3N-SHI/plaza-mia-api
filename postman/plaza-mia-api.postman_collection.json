@@ -1,0 +1,459 @@
+{
+  "info": {
+    "name": "Plaza Mia API",
+    "description": "Coleccion completa de endpoints del sistema de reservas y fidelizacion de Plaza Mia. Modulos: Auth, Canchas, Reservas, Fidelizacion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "token_admin",
+      "value": ""
+    },
+    {
+      "key": "token_jugador",
+      "value": ""
+    },
+    {
+      "key": "cancha_id",
+      "value": "1"
+    },
+    {
+      "key": "reserva_id",
+      "value": "1"
+    },
+    {
+      "key": "recompensa_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Registrar jugador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Juan Jugador\",\n  \"email\": \"juan@example.com\",\n  \"password\": \"clave123\"\n}"
+            },
+            "description": "Crea un usuario. SIEMPRE queda con rol 'jugador', sin importar lo que se envie: el registro publico no puede crear administradores."
+          }
+        },
+        {
+          "name": "Login admin (sembrado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jerek5849@gamil.com.com\",\n  \"password\": \"050504\"\n}"
+            },
+            "description": "Administrador sembrado por SembrarSiVacio(). Copia el token obtenido y guárdalo en la variable token_admin."
+          }
+        },
+        {
+          "name": "Login jugador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"juan@example.com\",\n  \"password\": \"clave123\"\n}"
+            },
+            "description": "Copia el 'token' de la respuesta a la variable token_jugador para probar que las rutas de admin le devuelven 403."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Canchas (cualquier usuario autenticado)",
+      "item": [
+        {
+          "name": "Listar canchas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/canchas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener cancha por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/canchas/{{cancha_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Canchas disponibles (query params)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/canchas/disponibilidad?fecha=2026-07-15&hora_inicio=10:00&hora_fin=11:00",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "canchas",
+                "disponibilidad"
+              ],
+              "query": [
+                {
+                  "key": "fecha",
+                  "value": "2026-07-15"
+                },
+                {
+                  "key": "hora_inicio",
+                  "value": "10:00"
+                },
+                {
+                  "key": "hora_fin",
+                  "value": "11:00"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Canchas (SOLO administrador)",
+      "item": [
+        {
+          "name": "Crear cancha (admin -> 201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/canchas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Padel 6\",\n  \"deporte\": \"padel\",\n  \"precio_hora\": 15\n}"
+            }
+          }
+        },
+        {
+          "name": "Crear cancha (jugador -> 403 esperado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/canchas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Padel 7\",\n  \"deporte\": \"padel\",\n  \"precio_hora\": 15\n}"
+            },
+            "description": "Prueba en vivo del control de roles: este request DEBE devolver 403 Forbidden si el fix del middleware SoloAdmin quedo bien aplicado."
+          }
+        },
+        {
+          "name": "Actualizar cancha (admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/canchas/{{cancha_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Padel 1 Remodelada\",\n  \"deporte\": \"padel\",\n  \"precio_hora\": 18,\n  \"activa\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Borrar cancha (admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/canchas/{{cancha_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reservas",
+      "item": [
+        {
+          "name": "Listar todas las reservas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/reservas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mis reservas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/reservas/mis-reservas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener reserva por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/reservas/{{reserva_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            },
+            "description": "Usa esta despues de crear una reserva para confirmar que puntos_otorgados NO quedo en 0 (el bug ya corregido)."
+          }
+        },
+        {
+          "name": "Crear reserva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reservas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cancha_id\": 1,\n  \"fecha\": \"2026-07-15\",\n  \"hora_inicio\": \"10:00\",\n  \"hora_fin\": \"11:00\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cancelar reserva",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/reservas/{{reserva_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fidelizacion",
+      "item": [
+        {
+          "name": "Mi perfil de fidelizacion",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/fidelizacion/perfil",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            },
+            "description": "Muestra nivel (bronze/silver/gold), puntos_totales y racha_semanas del jugador autenticado."
+          }
+        },
+        {
+          "name": "Listar recompensas disponibles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/fidelizacion/recompensas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Canjear recompensa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/fidelizacion/canjear",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recompensa_id\": {{recompensa_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Historial de canjes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/fidelizacion/canjes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_jugador}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
