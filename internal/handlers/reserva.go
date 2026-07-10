@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"time"
 
@@ -12,9 +13,9 @@ import (
 
 type crearReservaRequest struct {
 	CanchaID   uint   `json:"cancha_id"`
-	Fecha      string `json:"fecha"`        // "2026-07-01"
-	HoraInicio string `json:"hora_inicio"`  // "10:00"
-	HoraFin    string `json:"hora_fin"`     // "11:00"
+	Fecha      string `json:"fecha"`       // "2026-07-01"
+	HoraInicio string `json:"hora_inicio"` // "10:00"
+	HoraFin    string `json:"hora_fin"`    // "11:00"
 }
 
 func (s *Server) ListarReservas(w http.ResponseWriter, _ *http.Request) {
@@ -62,22 +63,34 @@ func (s *Server) CrearReserva(w http.ResponseWriter, r *http.Request) {
 		RespondError(w, http.StatusBadRequest, "hora_fin invalida, formato: HH:MM")
 		return
 	}
+
+	// FIX: los puntos se calculan y se asignan ANTES de crear la reserva,
+	// para que queden en el mismo INSERT y no se pierdan (antes se asignaban
+	// solo a la variable en memoria, despues de que el registro ya existia
+	// en la BD con puntos_otorgados=0).
+	puntos := service.CalcularPuntos(fecha, hi)
+
 	nueva := models.Reserva{
-		CanchaID:   req.CanchaID,
-		UsuarioID:  usuarioID,
-		Fecha:      fecha,
-		HoraInicio: hi,
-		HoraFin:    hf,
+		CanchaID:        req.CanchaID,
+		UsuarioID:       usuarioID,
+		Fecha:           fecha,
+		HoraInicio:      hi,
+		HoraFin:         hf,
+		PuntosOtorgados: puntos,
 	}
 	reserva, err := s.Reservas.Crear(nueva)
 	if err != nil {
 		RespondError(w, statusDeError(err), err.Error())
 		return
 	}
-	// Regla de fidelizacion: calcular y acreditar puntos
-	puntos := service.CalcularPuntos(fecha, hi)
-	reserva.PuntosOtorgados = puntos
-	s.Fidelizacion.AgregarPuntos(usuarioID, puntos)
+
+	// Acreditar los puntos al perfil de fidelizacion del jugador.
+	// Si esto falla, la reserva ya quedo creada; solo lo registramos
+	// en el log en vez de fallar toda la peticion.
+	if _, err := s.Fidelizacion.AgregarPuntos(usuarioID, puntos); err != nil {
+		log.Printf("advertencia: no se pudieron acreditar %d puntos al usuario %d: %v", puntos, usuarioID, err)
+	}
+
 	RespondJSON(w, http.StatusCreated, reserva)
 }
 
